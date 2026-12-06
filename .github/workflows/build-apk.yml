@@ -1,0 +1,33 @@
+name: Build Android APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Create Android project files
+        run: |
+          mv lib /tmp/lib_src
+          mv pubspec.yaml /tmp/pubspec_src.yaml
+          flutter create . --platforms=android --org net.runasp.glowsalon --project-name glow_beauty
+          rm -rf lib && mv /tmp/lib_src lib
+          mv /tmp/pubspec_src.yaml pubspec.yaml
+          sed -i 's/android:label="[^"]*"/android:label="Glow Beauty"/' android/app/src/main/AndroidManifest.xml
+          sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.CAMERA"/>\n    <application#' android/app/src/main/AndroidManifest.xml
+      - run: flutter pub get
+      - run: flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Glow-Beauty-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
